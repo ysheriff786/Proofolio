@@ -75,15 +75,39 @@ To enable the sample demo workspace locally (optional): set `DEMO_MODE=true` and
 
 ## Tech stack
 
-| Layer | Choice |
-|---|---|
-| Frontend | React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4, React Router 7, Lucide React, Recharts |
-| Backend | Python 3.11, FastAPI 0.115, SQLAlchemy 2, Pydantic 2, PyJWT, bcrypt, pypdf, Pillow, pytesseract, ReportLab, httpx |
-| Database | SQLite by default; PostgreSQL via `DATABASE_URL` (`psycopg` 3) with Alembic migrations |
-| Storage | Local folder by default; Supabase Storage (private bucket + service-role key) via env |
-| AI / OCR | Gemini REST API (optional) + Tesseract (optional) with deterministic heuristic fallback |
+### Frontend
+- **React 19 + TypeScript** (strict) ? component UI and type-safe client logic.
+- **Vite 8** ? dev server/build; proxies `/api` in dev.
+- **Tailwind CSS 4** ? styling with a 3-color design system (Navy `#14213D`, Teal `#0F9D8A`, Amber `#F4B942`).
+- **React Router 7** ? routing (`/login`, `/register`, `/app/*`, public `/p/:slug`).
+- **Recharts** ? dashboard/skill/career charts.
+- **Lucide React** ? icons.
 
----
+### Backend
+- **Python 3.11 + FastAPI** ? REST API (`/api/*`), auth, validation, file serving, SPA hosting.
+- **SQLAlchemy 2 + Pydantic 2** ? ORM models, schema validation, serialization.
+- **Alembic** ? database migrations (`alembic upgrade head`).
+- **PyJWT + bcrypt** ? HttpOnly cookie auth and password hashing.
+- **pypdf / Pillow / pytesseract** ? PDF text extraction and image OCR.
+- **ReportLab** ? resume PDF export.
+- **httpx** ? Gemini API calls and HTTP client.
+
+### Database
+- **PostgreSQL (Neon)** ? primary/production database via `DATABASE_URL` (`psycopg`). Stores users, profiles, certificates, extracted data, skills, career roles, portfolios, recommendations.
+- **SQLite** ? supported for local development (`sqlite:///./proofolio.db`).
+- Migrations: Alembic; demo seeding disabled by default (`DEMO_MODE=false`, `SEED_DEMO_DATA=false`).
+
+### Storage & AI (optional)
+- **Storage:** local `backend/storage/` by default; Supabase Storage (private bucket, signed URLs) when configured.
+- **AI/OCR:** Gemini (optional) for structured certificate extraction/resume bullet grounding; Tesseract (optional) for image OCR. When unavailable, the app falls back to heuristic extraction + manual review (no fake AI claims).
+
+## Uses
+- **Certificate locker:** upload and manage achievement certificates (PDF/JPG/PNG) with owner-only access and per-user SHA-256 duplicate detection.
+- **AI extraction (optional Gemini):** pre-fills certificate fields/skills for review; students confirm before data is treated as confirmed.
+- **Skill Intelligence (DB-driven):** maps confirmed certificate evidence to a normalized skill catalog and shows supporting certificates (not ?verified professional proficiency?).
+- **Career Gap Analyzer (deterministic):** compares evidenced skills against fixed role frameworks and shows coverage %, evidenced/missing skills, and recommendations (no LLM scoring).
+- **Portfolio:** publish a public `/p/:slug` page with selected public certificates only.
+- **Resume builder:** generates grounded achievement bullets from confirmed certificates and exports a PDF.
 
 ## Quick start (local development)
 
