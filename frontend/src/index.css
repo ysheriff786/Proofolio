@@ -1,0 +1,171 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap");
+@import "tailwindcss";
+
+/*
+  Proofolio design tokens — strict 3-colour brand system:
+  Primary  (structure): Deep Navy    #14213D
+  Secondary(actions):   Teal          #0F9D8A
+  Accent   (highlight): Achievement Amber #F4B942
+  Neutrals (slate/white) are foundations, not brand colours.
+*/
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Sora", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Teal scale anchored on #0F9D8A */
+  --color-brand-50: #f0fbf9;
+  --color-brand-100: #d8f3ee;
+  --color-brand-200: #b3e7de;
+  --color-brand-300: #7dd5c7;
+  --color-brand-400: #45bbaa;
+  --color-brand-500: #1aa793;
+  --color-brand-600: #0f9d8a;
+  --color-brand-700: #0d7f71;
+  --color-brand-800: #10655c;
+  --color-brand-900: #11534c;
+
+  /* Navy scale anchored on #14213D */
+  --color-navy-700: #243b63;
+  --color-navy-800: #1c2e4f;
+  --color-navy-900: #14213d;
+  --color-navy-950: #0d1629;
+
+  /* Amber accent anchored on #F4B942 */
+  --color-accent-50: #fef9eb;
+  --color-accent-100: #fcefc3;
+  --color-accent-200: #fae08a;
+  --color-accent-300: #f7cd58;
+  --color-accent-400: #f4b942;
+  --color-accent-500: #e9a31f;
+  --color-accent-600: #cc7f13;
+  --color-accent-700: #a86210;
+
+  --color-canvas: #f6f8fa;
+
+  /* Functional semantic (not a brand colour) — used sparingly for destructive/error */
+  --color-danger-50: #fdf4f4;
+  --color-danger-100: #fbe8e8;
+  --color-danger-200: #f5d0d0;
+  --color-danger-600: #b85c5c;
+  --color-danger-700: #9f4444;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-canvas text-slate-800 font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  h1, h2, h3, h4 {
+    @apply font-display text-slate-900 tracking-tight;
+  }
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
+  }
+}
+
+@utility input {
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition shadow-[0_1px_1px_rgba(15,23,42,0.03)] hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap;
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_30px_-18px_rgba(15,23,42,0.18)];
+  }
+  .card-pad {
+    @apply p-5 sm:p-6;
+  }
+  .label {
+    @apply block text-[13px] font-semibold text-slate-700 mb-1.5;
+  }
+  .textarea {
+    @apply input resize-y min-h-[96px] leading-relaxed;
+  }
+  .select {
+    @apply input pr-9 appearance-none;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20fill='none'%20viewBox='0%200%2024%2024'%20stroke='%2364748b'%20stroke-width='2'%3E%3Cpath%20stroke-linecap='round'%20stroke-linejoin='round'%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px 16px;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgba(15,157,138,0.55)] hover:bg-brand-700 active:scale-[0.99];
+  }
+  .btn-secondary {
+    @apply btn bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 hover:border-slate-400 active:scale-[0.99];
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+  }
+  .btn-danger {
+    @apply btn bg-danger-600 text-white hover:bg-danger-700 active:scale-[0.99];
+  }
+  .btn-danger-soft {
+    @apply btn bg-danger-50 text-danger-700 border border-danger-200 hover:bg-danger-100;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-[13px] rounded-lg gap-1.5;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
+  }
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-300/90 transition hover:bg-white/[0.06] hover:text-white;
+  }
+  .nav-link-active {
+    @apply bg-white/[0.1] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)];
+  }
+  .section-title {
+    @apply font-display text-base font-semibold text-slate-900;
+  }
+  .muted {
+    @apply text-sm text-slate-500;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-slate-200/70;
+  }
+  .prose-note {
+    @apply rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-[13px] leading-relaxed text-slate-600;
+  }
+  .status-confirmed {
+    @apply bg-brand-50 text-brand-800 ring-1 ring-brand-200;
+  }
+  .status-review {
+    @apply bg-accent-50 text-accent-700 ring-1 ring-accent-200;
+  }
+  .status-neutral {
+    @apply bg-slate-100 text-slate-600 ring-1 ring-slate-200;
+  }
+  .status-danger {
+    @apply bg-danger-50 text-danger-700 ring-1 ring-danger-200;
+  }
+  .field-grid {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-rise { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-fade { animation: fade 0.25s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise, .animate-fade { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}
