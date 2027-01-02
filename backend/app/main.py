@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import models  # noqa: F401 - ensure metadata is registered before create_all
 from .config import settings
 from .database import Base, SessionLocal, engine
-from .routers import auth, career, certificates, dashboard, portfolio, profile, resume, skills
+from .routers import admin, auth, career, certificates, dashboard, portfolio, profile, resume, skills
 from .services.ocr import ocr_status
 from .services.seed import initialize_data
 from .services.storage import StorageError, get_storage
@@ -123,6 +123,7 @@ app.include_router(skills.router)
 app.include_router(career.router)
 app.include_router(portfolio.router)
 app.include_router(resume.router)
+app.include_router(admin.router)
 
 
 def _register_frontend() -> None:

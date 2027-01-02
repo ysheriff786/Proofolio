@@ -59,7 +59,7 @@ async function request<T>(method: string, path: string, body?: Body): Promise<T>
         // keep generic message
       }
     }
-    if (response.status === 401 && !path.startsWith('/api/auth/')) {
+    if (response.status === 401 && !path.startsWith('/api/auth/') && !path.startsWith('/api/admin/auth/')) {
       window.dispatchEvent(new Event('proofolio:unauthorized'))
     }
     throw new ApiError(response.status, code, message, extra)

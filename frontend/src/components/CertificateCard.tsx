@@ -15,7 +15,7 @@ export default function CertificateCard({ cert }: { cert: Certificate }) {
   const skills = cert.skills.slice(0, 4)
 
   return (
-    <article className="card group flex flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_18px_40px_-22px_rgba(79,70,229,0.35)]">
+    <article className="card group flex flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_18px_40px_-22px_rgba(15,157,138,0.35)]">
       <div className="flex items-start justify-between gap-3">
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${

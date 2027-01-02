@@ -29,6 +29,7 @@ interface FormState {
   phone: string
   linkedin_url: string
   github_url: string
+  career_interests: string
   target_role_slug: string
 }
 
@@ -44,6 +45,7 @@ function formFromProfile(profile: ProfileData): FormState {
     phone: profile.phone,
     linkedin_url: profile.linkedin_url,
     github_url: profile.github_url,
+    career_interests: profile.career_interests || '',
     target_role_slug: profile.target_role_slug || '',
   }
 }
@@ -59,8 +61,20 @@ const COMPLETENESS_FIELDS: Array<{ key: keyof FormState; label: string }> = [
   { key: 'phone', label: 'Phone' },
   { key: 'linkedin_url', label: 'LinkedIn URL' },
   { key: 'github_url', label: 'GitHub URL' },
+  { key: 'career_interests', label: 'Career interests' },
   { key: 'target_role_slug', label: 'Target role' },
 ]
+
+function validSocialUrl(value: string, domain: string): boolean {
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
+    if (parsed.username || parsed.password) return false
+    return parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`)
+  } catch {
+    return false
+  }
+}
 
 function validUrl(value: string): boolean {
   return value.startsWith('https://') || value.startsWith('http://')
@@ -147,8 +161,16 @@ export default function Profile() {
       setFormError('LinkedIn URL must start with http:// or https://.')
       return
     }
+    if (linkedin && !validSocialUrl(linkedin, 'linkedin.com')) {
+      setFormError('LinkedIn URL must point to linkedin.com.')
+      return
+    }
     if (github && !validUrl(github)) {
       setFormError('GitHub URL must start with http:// or https://.')
+      return
+    }
+    if (github && !validSocialUrl(github, 'github.com')) {
+      setFormError('GitHub URL must point to github.com.')
       return
     }
     const yearText = form.graduation_year.trim()
@@ -175,6 +197,7 @@ export default function Profile() {
         phone: form.phone.trim(),
         linkedin_url: linkedin,
         github_url: github,
+        career_interests: form.career_interests.trim(),
         target_role_slug: form.target_role_slug || null,
       })
       const next = formFromProfile(saved)
@@ -427,6 +450,7 @@ export default function Profile() {
                   placeholder="https://www.linkedin.com/in/your-name"
                   className="input"
                 />
+                <p className="mt-1.5 text-xs text-slate-500">Must be a linkedin.com URL.</p>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="profile-github" className="label">
@@ -441,7 +465,7 @@ export default function Profile() {
                   placeholder="https://github.com/your-username"
                   className="input"
                 />
-                <p className="mt-1.5 text-xs text-slate-500">Links must start with http:// or https://.</p>
+                <p className="mt-1.5 text-xs text-slate-500">Must be a github.com URL starting with http:// or https://.</p>
               </div>
             </div>
           </section>
@@ -459,6 +483,24 @@ export default function Profile() {
                   Used as aspirational context in your resume summary and as the default role for analysis.
                 </p>
               </div>
+            </div>
+
+            <div className="mb-4">
+              <label htmlFor="profile-interests" className="label">
+                Career interests <span className="font-normal text-slate-400">(shown on public portfolio)</span>
+              </label>
+              <textarea
+                id="profile-interests"
+                value={form.career_interests}
+                onChange={(e) => setField('career_interests', e.target.value)}
+                maxLength={300}
+                rows={2}
+                placeholder="e.g. Data analysis, cloud security, product engineering"
+                className="textarea"
+              />
+              <p className="mt-1.5 text-xs text-slate-500">
+                Aspirational areas you want to grow into — not a claim of proficiency.
+              </p>
             </div>
 
             <label htmlFor="profile-target-role" className="label">
@@ -499,7 +541,7 @@ export default function Profile() {
           <section className="card overflow-hidden" aria-labelledby="profile-summary-card">
             <div
               className="px-6 pt-6 pb-5 text-white"
-              style={{ background: 'linear-gradient(135deg,#312e81 0%,#4f46e5 55%,#7c3aed 100%)' }}
+              style={{ background: 'linear-gradient(135deg,#14213D 0%,#1c2e4f 55%,#0d7f71 100%)' }}
             >
               <div className="flex items-center gap-3.5">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-lg font-bold tracking-wide ring-1 ring-white/20">
