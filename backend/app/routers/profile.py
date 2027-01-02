@@ -33,7 +33,17 @@ def update_profile(payload: ProfileUpdate, user: CurrentUser, db: DbSession) -> 
 
     if "full_name" in fields and payload.full_name is not None:
         user.full_name = payload.full_name
-    for field in ("headline", "bio", "university", "degree", "location", "phone", "linkedin_url", "github_url"):
+    for field in (
+        "headline",
+        "bio",
+        "university",
+        "degree",
+        "location",
+        "phone",
+        "linkedin_url",
+        "github_url",
+        "career_interests",
+    ):
         if field in fields:
             value = getattr(payload, field)
             setattr(profile, field, (value or "").strip())

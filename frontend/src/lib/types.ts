@@ -3,6 +3,8 @@ export interface User {
   email: string
   full_name: string
   is_demo: boolean
+  role: 'student' | 'admin'
+  is_active: boolean
   created_at: string
 }
 
@@ -18,6 +20,7 @@ export interface Profile {
   phone: string
   linkedin_url: string
   github_url: string
+  career_interests: string
   target_role_slug: string | null
   target_role_name: string | null
   is_demo: boolean
@@ -183,7 +186,18 @@ export interface CareerAnalysis {
   generated_at: string
 }
 
-export interface Portfolio {
+export interface PortfolioVisibility {
+  show_about: boolean
+  show_education: boolean
+  show_skills: boolean
+  show_certificates: boolean
+  show_github: boolean
+  show_linkedin: boolean
+  show_timeline: boolean
+  show_location: boolean
+}
+
+export interface Portfolio extends PortfolioVisibility {
   id: string
   slug: string
   headline: string
@@ -193,11 +207,25 @@ export interface Portfolio {
   certificates: Certificate[]
 }
 
+export interface PublicTimelineItem {
+  title: string
+  organization: string
+  issue_date: string | null
+  category: string
+}
+
 export interface PublicPortfolio {
   slug: string
   full_name: string
   headline: string
   bio: string
+  location: string
+  university: string
+  degree: string
+  graduation_year: number | null
+  career_interests: string
+  github_url: string
+  linkedin_url: string
   skills: { name: string; category: string; certificate_count: number }[]
   certificates: {
     id: string
@@ -209,6 +237,8 @@ export interface PublicPortfolio {
     skills: string[]
     verification_status: string
   }[]
+  timeline: PublicTimelineItem[]
+  has_resume: boolean
   disclaimer: string
   updated_at: string
 }
@@ -238,4 +268,121 @@ export interface ResumeData extends ResumeDocument {
   github_url: string
   role_name: string | null
   role_slug: string | null
+}
+
+// ---------------------------------------------------------------- admin portal
+
+export interface AuditUserRef {
+  id: string
+  full_name: string
+  email: string
+}
+
+export interface AuditLog {
+  id: string
+  action: string
+  admin: AuditUserRef | null
+  target_user: AuditUserRef | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export interface AdminUser {
+  id: string
+  email: string
+  full_name: string
+  role: string
+  is_active: boolean
+  is_demo: boolean
+  created_at: string
+  certificate_count: number
+  portfolio_slug: string | null
+  portfolio_public: boolean
+}
+
+export interface AdminUsersOut {
+  items: AdminUser[]
+  total: number
+  page: number
+  per_page: number
+  pages: number
+}
+
+export interface AdminProfile {
+  headline: string
+  bio: string
+  university: string
+  degree: string
+  graduation_year: number | null
+  location: string
+  phone: string
+  linkedin_url: string
+  github_url: string
+  career_interests: string
+  target_role_name: string | null
+}
+
+export interface AdminCertificate {
+  id: string
+  title: string
+  organization: string
+  issue_date: string | null
+  category: string
+  verification_status: string
+  is_public: boolean
+  created_at: string
+}
+
+export interface AdminPortfolio {
+  slug: string
+  headline: string
+  bio: string
+  is_public: boolean
+  selected_count: number
+  updated_at: string
+}
+
+export interface AdminUserDetail {
+  user: AdminUser
+  profile: AdminProfile | null
+  certificates: AdminCertificate[]
+  portfolio: AdminPortfolio | null
+}
+
+export interface AdminMetrics {
+  total_students: number
+  active_students: number
+  suspended_students: number
+  total_certificates: number
+  published_portfolios: number
+  confirmed_certificates: number
+  registrations_trend: { date: string; count: number }[]
+  verification_breakdown: { status: string; label: string; count: number }[]
+  recent_registrations: {
+    id: string
+    full_name: string
+    email: string
+    is_active: boolean
+    created_at: string
+  }[]
+  recent_activities: AuditLog[]
+}
+
+export interface AdminActivityOut {
+  items: AuditLog[]
+  total: number
+  page: number
+  per_page: number
+  pages: number
+}
+
+export interface AdminSettings {
+  app_name: string
+  environment: string
+  demo_mode: boolean
+  storage_backend: string
+  ai_configured: boolean
+  session_ttl_minutes: number
+  signed_url_ttl_seconds: number
+  database_engine: string
 }

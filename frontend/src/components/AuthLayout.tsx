@@ -24,7 +24,7 @@ export default function AuthLayout({
           className="pointer-events-none absolute inset-0 opacity-70"
           style={{
             background:
-              'radial-gradient(600px 400px at 15% 10%, rgba(99,102,241,0.35), transparent 60%), radial-gradient(500px 380px at 90% 90%, rgba(139,92,246,0.28), transparent 60%)',
+              'radial-gradient(600px 400px at 15% 10%, rgba(15,157,138,0.32), transparent 60%), radial-gradient(500px 380px at 90% 90%, rgba(244,185,66,0.20), transparent 60%)',
           }}
         />
         <div
@@ -49,7 +49,7 @@ export default function AuthLayout({
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium text-brand-200">
             <BadgeCheck size={14} /> AI-powered credential intelligence
           </p>
-          <h2 className="font-display text-[34px] leading-[1.15] font-bold tracking-tight xl:text-[42px]">
+          <h2 className="font-display text-[34px] leading-[1.15] font-bold tracking-tight text-white xl:text-[42px]">
             Your achievements, organized and{' '}
             <span className="bg-gradient-to-r from-brand-300 to-accent-300 bg-clip-text text-transparent">proven.</span>
           </h2>

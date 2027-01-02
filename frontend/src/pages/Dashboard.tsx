@@ -188,22 +188,22 @@ export default function Dashboard() {
                   <AreaChart data={data.timeline} margin={{ top: 6, right: 8, left: -22, bottom: 0 }}>
                     <defs>
                       <linearGradient id="timelineFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#6366f1" stopOpacity={0.3} />
-                        <stop offset="100%" stopColor="#6366f1" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#0F9D8A" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="#0F9D8A" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" vertical={false} />
                     <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
                     <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: '#c7d2fe' }} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: '#b3e7de' }} />
                     <Area
                       type="monotone"
                       dataKey="certificates"
                       name="Certificates"
-                      stroke="#4f46e5"
+                      stroke="#0F9D8A"
                       strokeWidth={2.5}
                       fill="url(#timelineFill)"
-                      dot={{ r: 3, fill: '#4f46e5', strokeWidth: 0 }}
+                      dot={{ r: 3, fill: '#0F9D8A', strokeWidth: 0 }}
                       activeDot={{ r: 5 }}
                     />
                   </AreaChart>
@@ -233,8 +233,8 @@ export default function Dashboard() {
                         axisLine={false}
                         tick={{ fontSize: 11.5, fill: '#475569' }}
                       />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'rgba(99,102,241,0.06)' }} />
-                      <Bar dataKey="skills" name="Skills" fill="#8b5cf6" radius={[0, 6, 6, 0]} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'rgba(15,157,138,0.06)' }} />
+                      <Bar dataKey="skills" name="Skills" fill="#0F9D8A" radius={[0, 6, 6, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

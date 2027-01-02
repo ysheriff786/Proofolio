@@ -2,15 +2,21 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Award,
+  Briefcase,
+  CalendarDays,
+  Code2,
+  Download,
   ExternalLink,
   FileText,
   Globe2,
+  GraduationCap,
   Info,
+  MapPin,
   ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react'
-import { api, errorMessage } from '../lib/api'
+import { api, apiUrl, errorMessage } from '../lib/api'
 import type { PublicPortfolio as PublicPortfolioData } from '../lib/types'
 import { categoryStyle, formatDate, initials, verificationLabel, verificationStyle } from '../lib/format'
 import { ErrorBanner, FullPageLoader } from '../components/ui'
@@ -117,6 +123,13 @@ export default function PublicPortfolio() {
 
   if (!data) return null
 
+  const firstName = data.full_name.split(' ')[0]
+  const hasEducation = Boolean(data.university || data.degree || data.graduation_year)
+  const hasAbout = Boolean(data.career_interests || hasEducation)
+  const hasSidebar = Boolean(hasAbout || data.skills.length > 0)
+  const hasCerts = data.certificates.length > 0
+  const hasTimeline = data.timeline.length > 0
+
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur">
@@ -136,33 +149,80 @@ export default function PublicPortfolio() {
       <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
         <section className="relative overflow-hidden rounded-3xl bg-navy-900 px-6 py-9 text-white shadow-xl sm:px-10 sm:py-12">
           <div
-            className="pointer-events-none absolute inset-0 opacity-70"
+            className="pointer-events-none absolute inset-0 opacity-80"
             style={{
               background:
-                'radial-gradient(600px 260px at 85% 0%, rgba(99,102,241,0.55), transparent 65%), radial-gradient(420px 240px at 0% 100%, rgba(139,92,246,0.35), transparent 70%)',
+                'radial-gradient(600px 260px at 85% 0%, rgba(15,157,138,0.5), transparent 65%), radial-gradient(420px 240px at 0% 100%, rgba(244,185,66,0.28), transparent 70%)',
             }}
             aria-hidden
           />
           <div className="relative">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-xl font-bold tracking-wide ring-1 ring-white/20">
+              <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-accent-400 text-2xl font-bold tracking-wide text-navy-950 shadow-lg shadow-navy-950/30">
                 {initials(data.full_name)}
               </span>
               <div className="min-w-0">
-                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{data.full_name}</h1>
-                {data.headline && <p className="mt-1.5 text-[15px] leading-relaxed text-white/80">{data.headline}</p>}
+                <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">{data.full_name}</h1>
+                {data.headline && <p className="mt-1.5 text-[15px] leading-relaxed text-white/85">{data.headline}</p>}
+                {data.location && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-white/70">
+                    <MapPin size={14} /> {data.location}
+                  </p>
+                )}
               </div>
             </div>
+
             {data.bio && (
-              <p className="mt-6 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-white/80">{data.bio}</p>
+              <p className="mt-6 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-white/85">{data.bio}</p>
             )}
+
+            {(data.github_url || data.linkedin_url || data.has_resume) && (
+              <div className="mt-7 flex flex-wrap gap-2">
+                {data.github_url && (
+                  <a
+                    href={data.github_url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-[13px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
+                  >
+                    <Code2 size={15} /> GitHub <ExternalLink size={12} className="opacity-70" />
+                  </a>
+                )}
+                {data.linkedin_url && (
+                  <a
+                    href={data.linkedin_url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-[13px] font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
+                  >
+                    <Briefcase size={15} /> LinkedIn <ExternalLink size={12} className="opacity-70" />
+                  </a>
+                )}
+                {data.has_resume && (
+                  <a
+                    href={apiUrl(`/api/portfolio/public/${encodeURIComponent(slug)}/resume`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-accent-400 px-3.5 py-2 text-[13px] font-bold text-navy-950 shadow-sm transition hover:bg-accent-300"
+                  >
+                    <Download size={15} /> Download resume
+                  </a>
+                )}
+              </div>
+            )}
+
             <div className="mt-7 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 ring-1 ring-white/15">
-                <Award size={13} /> {data.certificates.length} certificate{data.certificates.length === 1 ? '' : 's'}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 ring-1 ring-white/15">
-                <Sparkles size={13} /> {data.skills.length} skill{data.skills.length === 1 ? '' : 's'} evidenced
-              </span>
+              {hasCerts && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 ring-1 ring-white/15">
+                  <Award size={13} /> {data.certificates.length} certificate
+                  {data.certificates.length === 1 ? '' : 's'}
+                </span>
+              )}
+              {data.skills.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 ring-1 ring-white/15">
+                  <Sparkles size={13} /> {data.skills.length} skill{data.skills.length === 1 ? '' : 's'} evidenced
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 ring-1 ring-white/15">
                 Updated {formatDate(data.updated_at)}
               </span>
@@ -170,120 +230,217 @@ export default function PublicPortfolio() {
           </div>
         </section>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <section aria-labelledby="public-certs-heading">
-            <div className="mb-4 flex items-end justify-between gap-3">
-              <div>
-                <h2 id="public-certs-heading" className="font-display text-lg font-bold tracking-tight text-slate-900">
-                  Certificates &amp; achievements
-                </h2>
-                <p className="mt-0.5 text-[13px] text-slate-500">
-                  Shared publicly by {data.full_name.split(' ')[0]}. Select a certificate to view its document.
-                </p>
-              </div>
-            </div>
+        <div
+          className={
+            hasCerts || hasTimeline || hasSidebar
+              ? 'mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]'
+              : 'mt-8'
+          }
+        >
+          <div className="min-w-0 space-y-8">
+            {hasCerts && (
+              <section aria-labelledby="public-certs-heading">
+                <div className="mb-4">
+                  <h2 id="public-certs-heading" className="font-display text-lg font-bold tracking-tight text-slate-900">
+                    Certificates &amp; achievements
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-slate-500">
+                    Shared publicly by {firstName}. Select a certificate to view its document.
+                  </p>
+                </div>
 
-            {data.certificates.length === 0 ? (
-              <div className="card card-pad text-center">
-                <p className="text-sm text-slate-500">No certificates have been shared on this portfolio yet.</p>
-              </div>
-            ) : (
-              <ol className="space-y-4">
-                {data.certificates.map((cert) => (
-                  <li key={cert.id} className="card card-pad">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`chip ${categoryStyle(cert.category)}`}>{cert.category}</span>
-                          <span className={`chip ${verificationStyle(cert.verification_status)}`}>
-                            <ShieldCheck size={12} />
-                            {verificationLabel(cert.verification_status)}
-                          </span>
-                        </div>
-                        <h3 className="font-display mt-2.5 text-lg leading-snug font-bold tracking-tight text-slate-900">
-                          {cert.title}
-                        </h3>
-                        <p className="mt-1 text-sm text-slate-500">
-                          {[cert.organization, cert.issue_date ? formatDate(cert.issue_date) : '']
-                            .filter(Boolean)
-                            .join(' · ') || 'Issuer not listed'}
-                        </p>
-                        {cert.description && (
-                          <p className="mt-3 text-sm leading-relaxed text-slate-600">{cert.description}</p>
-                        )}
-                        {cert.skills.length > 0 && (
-                          <div className="mt-3.5 flex flex-wrap gap-1.5">
-                            {cert.skills.map((skill) => (
-                              <span
-                                key={skill}
-                                className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
-                              >
-                                {skill}
-                              </span>
-                            ))}
+                <ol className="space-y-4">
+                  {data.certificates.map((cert) => (
+                    <li key={cert.id} className="card card-pad">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`chip ${categoryStyle(cert.category)}`}>{cert.category}</span>
+                            <span className={`chip ${verificationStyle(cert.verification_status)}`}>
+                              <ShieldCheck size={12} />
+                              {verificationLabel(cert.verification_status)}
+                            </span>
                           </div>
-                        )}
+                          <h3 className="font-display mt-2.5 text-lg leading-snug font-bold tracking-tight text-slate-900">
+                            {cert.title}
+                          </h3>
+                          <p className="mt-1 text-sm text-slate-500">
+                            {[cert.organization, cert.issue_date ? formatDate(cert.issue_date) : '']
+                              .filter(Boolean)
+                              .join(' · ') || 'Issuer not listed'}
+                          </p>
+                          {cert.description && (
+                            <p className="mt-3 text-sm leading-relaxed text-slate-600">{cert.description}</p>
+                          )}
+                          {cert.skills.length > 0 && (
+                            <div className="mt-3.5 flex flex-wrap gap-1.5">
+                              {cert.skills.map((skill) => (
+                                <span
+                                  key={skill}
+                                  className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                                >
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCert(cert)}
+                          className="btn-secondary btn-sm shrink-0 self-start"
+                          aria-label={`View document for ${cert.title}`}
+                        >
+                          <FileText size={14} /> View document
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewCert(cert)}
-                        className="btn-secondary btn-sm shrink-0 self-start"
-                        aria-label={`View document for ${cert.title}`}
-                      >
-                        <FileText size={14} /> View document
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-
-          <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-            <section className="card card-pad" aria-labelledby="public-skills-heading">
-              <h2 id="public-skills-heading" className="section-title mb-1">
-                Skills evidenced
-              </h2>
-              <p className="muted mb-4 text-[13px]">
-                Derived from {data.full_name.split(' ')[0]}&apos;s shared certificates. Counts show how many
-                certificates mention each skill.
-              </p>
-              {data.skills.length === 0 ? (
-                <p className="rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
-                  No skills are listed on the shared certificates yet.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {data.skills.map((skill) => (
-                    <li
-                      key={skill.name}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-800">{skill.name}</p>
-                        <p className="text-[11.5px] text-slate-400">{skill.category}</p>
-                      </div>
-                      <span className="chip shrink-0 bg-brand-50 text-brand-700 ring-1 ring-brand-200">
-                        {skill.certificate_count} cert{skill.certificate_count === 1 ? '' : 's'}
-                      </span>
                     </li>
                   ))}
-                </ul>
+                </ol>
+              </section>
+            )}
+
+            {hasTimeline && (
+              <section aria-labelledby="public-timeline-heading">
+                <div className="mb-4">
+                  <h2 id="public-timeline-heading" className="font-display text-lg font-bold tracking-tight text-slate-900">
+                    Timeline
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-slate-500">
+                    A chronological view of {firstName}&apos;s shared certificates.
+                  </p>
+                </div>
+                <ol className="relative space-y-4 border-l-2 border-slate-200 pl-6">
+                  {data.timeline.map((item, index) => (
+                    <li key={`${item.title}-${index}`} className="relative">
+                      <span
+                        className="absolute top-1.5 -left-[31px] h-3 w-3 rounded-full border-2 border-white bg-brand-600 shadow"
+                        aria-hidden
+                      />
+                      <div className="card p-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`chip ${categoryStyle(item.category)}`}>{item.category}</span>
+                          {item.issue_date && (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                              <CalendarDays size={12} /> {formatDate(item.issue_date)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 text-sm font-semibold text-slate-900">{item.title}</p>
+                        {item.organization && <p className="mt-0.5 text-xs text-slate-500">{item.organization}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+          </div>
+
+          {(hasSidebar || data.disclaimer) && (
+            <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
+              {hasAbout && (
+                <section className="card card-pad" aria-labelledby="public-about-heading">
+                  <h2 id="public-about-heading" className="section-title mb-3">
+                    About &amp; education
+                  </h2>
+                  {hasEducation && (
+                    <dl className="space-y-3">
+                      {data.university && (
+                        <div className="flex items-start gap-2.5">
+                          <GraduationCap size={16} className="mt-0.5 shrink-0 text-brand-600" />
+                          <div>
+                            <dt className="text-[11px] font-bold tracking-wide text-slate-400 uppercase">
+                              University
+                            </dt>
+                            <dd className="text-sm font-semibold text-slate-900">{data.university}</dd>
+                            {(data.degree || data.graduation_year) && (
+                              <dd className="mt-0.5 text-xs text-slate-500">
+                                {[data.degree, data.graduation_year ? `Class of ${data.graduation_year}` : '']
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </dd>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {!data.university && (data.degree || data.graduation_year) && (
+                        <div className="flex items-start gap-2.5">
+                          <GraduationCap size={16} className="mt-0.5 shrink-0 text-brand-600" />
+                          <div>
+                            <dt className="text-[11px] font-bold tracking-wide text-slate-400 uppercase">Education</dt>
+                            <dd className="text-sm font-semibold text-slate-900">
+                              {[data.degree, data.graduation_year ? `Class of ${data.graduation_year}` : '']
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </dd>
+                          </div>
+                        </div>
+                      )}
+                    </dl>
+                  )}
+                  {data.career_interests && (
+                    <div className={hasEducation ? 'mt-4 border-t border-slate-100 pt-4' : undefined}>
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-400 uppercase">
+                        <Briefcase size={12} /> Career interests
+                      </p>
+                      <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-slate-700">
+                        {data.career_interests}
+                      </p>
+                    </div>
+                  )}
+                </section>
               )}
-            </section>
 
-            <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-500">
-              <Info size={14} className="mt-0.5 shrink-0" /> {data.disclaimer}
-            </p>
+              {data.skills.length > 0 && (
+                <section className="card card-pad" aria-labelledby="public-skills-heading">
+                  <h2 id="public-skills-heading" className="section-title mb-1">
+                    Skills evidenced
+                  </h2>
+                  <p className="muted mb-4 text-[13px]">
+                    Derived from {firstName}&apos;s shared certificates. Counts show how many certificates mention each
+                    skill.
+                  </p>
+                  <ul className="space-y-2">
+                    {data.skills.map((skill) => (
+                      <li
+                        key={skill.name}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-800">{skill.name}</p>
+                          <p className="text-[11.5px] text-slate-400">{skill.category}</p>
+                        </div>
+                        <span className="chip shrink-0 bg-brand-50 text-brand-700 ring-1 ring-brand-200">
+                          {skill.certificate_count} cert{skill.certificate_count === 1 ? '' : 's'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-            <div className="rounded-xl border border-slate-200 bg-white/70 px-4 py-4 text-center">
-              <p className="text-[13px] leading-relaxed text-slate-600">
-                Built with <Link to="/login" className="font-semibold text-brand-700 hover:underline">Proofolio</Link>{' '}
-                — turn certificates into a verifiable achievement portfolio.
+              <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-500">
+                <Info size={14} className="mt-0.5 shrink-0" /> {data.disclaimer}
               </p>
-            </div>
-          </aside>
+
+              <div className="rounded-xl border border-slate-200 bg-white/70 px-4 py-4 text-center">
+                <p className="text-[13px] leading-relaxed text-slate-600">
+                  Built with{' '}
+                  <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+                    Proofolio
+                  </Link>{' '}
+                  — turn certificates into a verifiable achievement portfolio.
+                </p>
+              </div>
+            </aside>
+          )}
         </div>
+
+        {!hasCerts && !hasTimeline && !hasSidebar && (
+          <div className="card card-pad mt-8 text-center">
+            <p className="text-sm text-slate-500">No sections have been shared on this portfolio yet.</p>
+          </div>
+        )}
       </main>
 
       {previewCert && (
@@ -307,7 +464,7 @@ export default function PublicPortfolio() {
                   <a
                     href={fileUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="btn-secondary btn-sm"
                     aria-label="Open document in a new tab"
                   >
@@ -347,7 +504,7 @@ export default function PublicPortfolio() {
                   <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
                     PDF documents cannot be embedded in every browser. Use the open button above.
                   </p>
-                  <a href={fileUrl} target="_blank" rel="noreferrer" className="btn-primary btn-sm mt-4">
+                  <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm mt-4">
                     <ExternalLink size={14} /> Open PDF
                   </a>
                 </div>

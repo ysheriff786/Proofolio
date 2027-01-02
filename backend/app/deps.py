@@ -35,8 +35,18 @@ def get_current_user(
     user = db.get(User, user_id)
     if not user:
         raise api_error(401, "invalid_session", "Your session is no longer valid. Please sign in again.")
+    if not user.is_active:
+        # Reject suspended accounts even when an older session cookie is still present.
+        raise api_error(403, "account_suspended", "Your account has been suspended. Contact the administrator.")
+    return user
+
+
+def get_current_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
+    if user.role != "admin":
+        raise api_error(403, "admin_required", "Administrator access is required.")
     return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
 DbSession = Annotated[Session, Depends(get_db)]

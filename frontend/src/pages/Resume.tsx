@@ -245,7 +245,7 @@ export default function Resume() {
                         className={cx(
                           'flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition',
                           checked
-                            ? 'border-brand-300 bg-brand-50/50 shadow-[0_0_0_3px_rgba(99,102,241,0.08)]'
+                            ? 'border-brand-300 bg-brand-50/50 shadow-[0_0_0_3px_rgba(15,157,138,0.08)]'
                             : 'border-slate-200/80 bg-white hover:border-slate-300',
                         )}
                       >

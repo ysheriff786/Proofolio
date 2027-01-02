@@ -14,7 +14,7 @@ from ..services.slugs import unique_portfolio_slug
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-def _set_session_cookie(response: Response, user: User) -> None:
+def set_session_cookie(response: Response, user: User) -> None:
     token = create_access_token(str(user.id))
     response.set_cookie(
         key=settings.cookie_name,
@@ -34,7 +34,14 @@ def register(payload: RegisterIn, response: Response, db: DbSession) -> User:
     if exists:
         raise api_error(409, "email_in_use", "An account with this email already exists. Try signing in.")
 
-    user = User(email=email, password_hash=hash_password(payload.password), full_name=payload.full_name)
+    user = User(
+        email=email,
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name,
+        # Public registration can only ever create active student accounts.
+        role="student",
+        is_active=True,
+    )
     db.add(user)
     try:
         db.flush()
@@ -45,7 +52,7 @@ def register(payload: RegisterIn, response: Response, db: DbSession) -> User:
         db.rollback()
         raise api_error(409, "email_in_use", "An account with this email already exists. Try signing in.")
     db.refresh(user)
-    _set_session_cookie(response, user)
+    set_session_cookie(response, user)
     return user
 
 
@@ -55,7 +62,9 @@ def login(payload: LoginIn, response: Response, db: DbSession) -> User:
     user = db.scalar(select(User).where(func.lower(User.email) == email))
     if not user or not verify_password(payload.password, user.password_hash):
         raise api_error(401, "invalid_credentials", "Incorrect email or password.")
-    _set_session_cookie(response, user)
+    if not user.is_active:
+        raise api_error(403, "account_suspended", "Your account has been suspended. Contact the administrator.")
+    set_session_cookie(response, user)
     return user
 
 
@@ -64,9 +73,9 @@ def demo_login(response: Response, db: DbSession) -> User:
     if not settings.demo_mode:
         raise api_error(404, "demo_disabled", "Demo mode is disabled on this server.")
     user = db.scalar(select(User).where(User.email == DEMO_EMAIL, User.is_demo.is_(True)))
-    if not user:
+    if not user or not user.is_active:
         raise api_error(404, "demo_unavailable", "The demo workspace is not available right now.")
-    _set_session_cookie(response, user)
+    set_session_cookie(response, user)
     return user
 
 

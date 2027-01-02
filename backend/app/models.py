@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     Uuid,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -33,6 +34,12 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    role: Mapped[str] = mapped_column(
+        String(20), default="student", server_default="student", index=True, nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     profile: Mapped["StudentProfile | None"] = relationship(
@@ -109,6 +116,7 @@ class StudentProfile(Base):
     phone: Mapped[str] = mapped_column(String(40), default="", nullable=False)
     linkedin_url: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     github_url: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    career_interests: Mapped[str] = mapped_column(String(300), default="", server_default="", nullable=False)
     target_role_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("career_roles.id", ondelete="SET NULL"), nullable=True
     )
@@ -208,6 +216,14 @@ class Portfolio(Base):
     headline: Mapped[str] = mapped_column(String(160), default="", nullable=False)
     bio: Mapped[str] = mapped_column(Text, default="", nullable=False)
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    show_about: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_education: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_skills: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_certificates: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_github: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_linkedin: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_timeline: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    show_location: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
@@ -252,4 +268,25 @@ class Recommendation(Base):
 
     user: Mapped["User"] = relationship(back_populates="recommendations")
     role: Mapped["CareerRole | None"] = relationship()
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_uuid)
+    admin_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    action: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    target_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    # Non-sensitive context only (never passwords, tokens, or private certificate data).
+    meta: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True, nullable=False
+    )
+
+    admin: Mapped["User | None"] = relationship(foreign_keys=[admin_id])
+    target_user: Mapped["User | None"] = relationship(foreign_keys=[target_user_id])
 

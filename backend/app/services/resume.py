@@ -235,12 +235,6 @@ def generate_resume_data(db: Session, user: User, certificate_ids: list[uuid.UUI
 
 
 def export_resume_pdf(db: Session, user: User, payload) -> bytes:
-    from reportlab.lib.colors import HexColor
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import mm
-    from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
-
     certs = _load_selected_certs(db, user, payload.certificate_ids)
     if payload.resume is not None:
         cert_map = {cert.id: cert for cert in certs}
@@ -282,6 +276,35 @@ def export_resume_pdf(db: Session, user: User, payload) -> bytes:
         summary = full["summary"]
         header = full
 
+    return _render_resume_pdf(header, summary, achievements, skills)
+
+
+def export_public_resume_pdf(user: User, certs: list[Certificate]) -> bytes:
+    """Public resume: confirmed public certificates only, never email or phone."""
+    skills = sorted({skill for cert in certs for skill in _cert_skills(cert)}, key=str.casefold)
+    profile = user.profile
+    portfolio = user.portfolio
+    summary = _template_summary(user, certs, None, skills)
+    achievements = _template_achievements(certs)
+    header = {
+        "full_name": user.full_name,
+        "headline": (portfolio.headline if portfolio else "") or (profile.headline if profile else ""),
+        "email": "",
+        "phone": "",
+        "location": profile.location if profile and portfolio and portfolio.show_location else "",
+        "linkedin_url": profile.linkedin_url if profile and portfolio and portfolio.show_linkedin else "",
+        "github_url": profile.github_url if profile and portfolio and portfolio.show_github else "",
+    }
+    return _render_resume_pdf(header, summary, achievements, skills)
+
+
+def _render_resume_pdf(header: dict, summary: str, achievements: list[dict], skills: list[str]) -> bytes:
+    from reportlab.lib.colors import HexColor
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -294,17 +317,17 @@ def export_resume_pdf(db: Session, user: User, payload) -> bytes:
         author=header["full_name"],
     )
     palette = {
-        "navy": HexColor("#0F172A"),
+        "navy": HexColor("#14213D"),
         "slate": HexColor("#475569"),
         "muted": HexColor("#64748B"),
-        "violet": HexColor("#4F46E5"),
+        "teal": HexColor("#0F9D8A"),
         "line": HexColor("#CBD5E1"),
     }
     base = getSampleStyleSheet()
     name_style = ParagraphStyle("ResumeName", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=22, leading=26, textColor=palette["navy"], spaceAfter=2)
-    headline_style = ParagraphStyle("ResumeHeadline", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=9.5, leading=13, textColor=palette["violet"], spaceAfter=4)
+    headline_style = ParagraphStyle("ResumeHeadline", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=9.5, leading=13, textColor=palette["teal"], spaceAfter=4)
     contact_style = ParagraphStyle("ResumeContact", parent=base["Normal"], fontName="Helvetica", fontSize=8.5, leading=12, textColor=palette["slate"])
-    section_style = ParagraphStyle("ResumeSection", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=palette["violet"], spaceBefore=10, spaceAfter=5)
+    section_style = ParagraphStyle("ResumeSection", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=palette["teal"], spaceBefore=10, spaceAfter=5)
     body_style = ParagraphStyle("ResumeBody", parent=base["Normal"], fontName="Helvetica", fontSize=9.5, leading=14, textColor=palette["navy"], spaceAfter=4)
     bullet_style = ParagraphStyle("ResumeBullet", parent=body_style, leftIndent=11, firstLineIndent=-11, spaceAfter=6)
     meta_style = ParagraphStyle("ResumeMeta", parent=base["Normal"], fontName="Helvetica-Oblique", fontSize=8, leading=11, textColor=palette["muted"], spaceAfter=1)

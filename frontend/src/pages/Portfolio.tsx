@@ -1,23 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import QRCode from 'qrcode'
 import {
   ArrowDown,
   ArrowUp,
   Check,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
   Globe2,
   Lock,
   Plus,
+  QrCode,
   Save,
   Search,
   X,
 } from 'lucide-react'
 import { api, errorMessage } from '../lib/api'
-import type { Certificate, CertificateList, Portfolio as PortfolioData } from '../lib/types'
-import { categoryStyle, formatDate } from '../lib/format'
+import type {
+  Certificate,
+  CertificateList,
+  Portfolio as PortfolioData,
+  PortfolioVisibility,
+  PublicPortfolio as PreviewData,
+} from '../lib/types'
+import { categoryStyle, formatDate, initials, verificationLabel, verificationStyle } from '../lib/format'
 import { EmptyState, ErrorBanner, PageHeader, PageSkeleton, Spinner, cx } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
@@ -28,9 +37,34 @@ interface Draft {
   bio: string
   isPublic: boolean
   selectedIds: string[]
+  visibility: PortfolioVisibility
 }
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
+
+const VISIBILITY_OPTIONS: { key: keyof PortfolioVisibility; label: string; description: string }[] = [
+  { key: 'show_about', label: 'About & bio', description: 'Headline, bio and career interests' },
+  { key: 'show_education', label: 'Education', description: 'University, degree and graduation year' },
+  { key: 'show_skills', label: 'Skills', description: 'Skills derived from shared certificates' },
+  { key: 'show_certificates', label: 'Certificates & resume', description: 'Certificate list, documents and resume download' },
+  { key: 'show_timeline', label: 'Timeline', description: 'Chronological certificate journey' },
+  { key: 'show_github', label: 'GitHub link', description: 'Shown only when saved in your profile' },
+  { key: 'show_linkedin', label: 'LinkedIn link', description: 'Shown only when saved in your profile' },
+  { key: 'show_location', label: 'Location', description: 'City / region from your profile' },
+]
+
+function visibilityFrom(portfolio: PortfolioData): PortfolioVisibility {
+  return {
+    show_about: portfolio.show_about,
+    show_education: portfolio.show_education,
+    show_skills: portfolio.show_skills,
+    show_certificates: portfolio.show_certificates,
+    show_github: portfolio.show_github,
+    show_linkedin: portfolio.show_linkedin,
+    show_timeline: portfolio.show_timeline,
+    show_location: portfolio.show_location,
+  }
+}
 
 function draftKey(draft: Draft): string {
   return JSON.stringify(draft)
@@ -49,12 +83,32 @@ export default function Portfolio() {
   const [bio, setBio] = useState('')
   const [isPublic, setIsPublic] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [visibility, setVisibility] = useState<PortfolioVisibility>({
+    show_about: true,
+    show_education: true,
+    show_skills: true,
+    show_certificates: true,
+    show_github: true,
+    show_linkedin: true,
+    show_timeline: true,
+    show_location: true,
+  })
   const [savedKey, setSavedKey] = useState('')
 
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [copied, setCopied] = useState(false)
   const [pickerQuery, setPickerQuery] = useState('')
+
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [preview, setPreview] = useState<PreviewData | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+
+  const [qrOpen, setQrOpen] = useState(false)
+  const [qrDataUrl, setQrDataUrl] = useState('')
+  const [qrFor, setQrFor] = useState('')
+  const [qrError, setQrError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -75,6 +129,7 @@ export default function Portfolio() {
         bio: portfolioData.bio,
         isPublic: portfolioData.is_public,
         selectedIds: portfolioData.certificates.map((cert) => cert.id),
+        visibility: visibilityFrom(portfolioData),
       }
       setPortfolio(portfolioData)
       setCerts(sorted)
@@ -83,6 +138,7 @@ export default function Portfolio() {
       setBio(initial.bio)
       setIsPublic(initial.isPublic)
       setSelectedIds(initial.selectedIds)
+      setVisibility(initial.visibility)
       setSavedKey(draftKey(initial))
     } catch (err) {
       setLoadError(errorMessage(err))
@@ -96,8 +152,8 @@ export default function Portfolio() {
   }, [load])
 
   const draft: Draft = useMemo(
-    () => ({ slug, headline, bio, isPublic, selectedIds }),
-    [slug, headline, bio, isPublic, selectedIds],
+    () => ({ slug, headline, bio, isPublic, selectedIds, visibility }),
+    [slug, headline, bio, isPublic, selectedIds, visibility],
   )
   const dirty = savedKey !== '' && draftKey(draft) !== savedKey
 
@@ -178,6 +234,7 @@ export default function Portfolio() {
         bio: bio.trim(),
         is_public: isPublic,
         certificate_ids: selectedIds,
+        ...visibility,
       })
       const nextDraft: Draft = {
         slug: saved.slug,
@@ -185,6 +242,7 @@ export default function Portfolio() {
         bio: saved.bio,
         isPublic: saved.is_public,
         selectedIds: saved.certificates.map((cert) => cert.id),
+        visibility: visibilityFrom(saved),
       }
       setPortfolio(saved)
       setSlug(nextDraft.slug)
@@ -192,6 +250,7 @@ export default function Portfolio() {
       setBio(nextDraft.bio)
       setIsPublic(nextDraft.isPublic)
       setSelectedIds(nextDraft.selectedIds)
+      setVisibility(nextDraft.visibility)
       setSavedKey(draftKey(nextDraft))
       push(
         saved.is_public ? 'Portfolio saved and published.' : 'Portfolio saved. It is currently private.',
@@ -212,6 +271,51 @@ export default function Portfolio() {
     } catch {
       push('Could not copy automatically — select and copy the link manually.', 'error')
     }
+  }
+
+  const openPreview = async () => {
+    setPreviewOpen(true)
+    setPreviewLoading(true)
+    setPreviewError('')
+    try {
+      setPreview(await api.get<PreviewData>('/api/portfolio/preview'))
+    } catch (err) {
+      setPreviewError(errorMessage(err))
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  const openQr = async () => {
+    setQrOpen(true)
+    setQrError('')
+    if (qrFor === publicUrl && qrDataUrl) return
+    try {
+      const dataUrl = await QRCode.toDataURL(publicUrl, {
+        width: 560,
+        margin: 2,
+        color: { dark: '#14213D', light: '#FFFFFF' },
+      })
+      setQrDataUrl(dataUrl)
+      setQrFor(publicUrl)
+    } catch {
+      setQrError('Could not generate the QR code for this link.')
+    }
+  }
+
+  useEffect(() => {
+    if (!previewOpen && !qrOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setPreviewOpen(false)
+      setQrOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [previewOpen, qrOpen])
+
+  const setFlag = (key: keyof PortfolioVisibility) => {
+    setVisibility((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
   if (loading && !portfolio) return <PageSkeleton />
@@ -248,6 +352,12 @@ export default function Portfolio() {
         <div className="mb-5">
           <ErrorBanner message={formError} />
         </div>
+      )}
+
+      {dirty && isPublic && portfolio.is_public && (
+        <p className="mb-5 rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-[13px] leading-relaxed text-accent-700">
+          You have unpublished changes. The live page still shows your last saved version until you save.
+        </p>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -320,6 +430,57 @@ export default function Portfolio() {
                 />
               </div>
             </div>
+          </section>
+
+          <section className="card card-pad" aria-labelledby="portfolio-sections-heading">
+            <h2 id="portfolio-sections-heading" className="section-title mb-1">
+              What visitors can see
+            </h2>
+            <p className="muted mb-4">
+              Turn individual sections on or off. Your email and phone number are always private and never appear on
+              the public page.
+            </p>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {VISIBILITY_OPTIONS.map((option) => {
+                const enabled = visibility[option.key]
+                const toggleId = `visibility-${option.key}`
+                return (
+                  <li
+                    key={option.key}
+                    className={cx(
+                      'flex items-start justify-between gap-3 rounded-xl border px-3.5 py-3 transition',
+                      enabled ? 'border-brand-200 bg-brand-50/40' : 'border-slate-200 bg-slate-50/60',
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <label htmlFor={toggleId} className="block cursor-pointer text-sm font-semibold text-slate-900">
+                        {option.label}
+                      </label>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{option.description}</p>
+                    </div>
+                    <button
+                      id={toggleId}
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-label={`Show ${option.label} on public portfolio`}
+                      onClick={() => setFlag(option.key)}
+                      className={cx(
+                        'relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2',
+                        enabled ? 'bg-brand-600' : 'bg-slate-300',
+                      )}
+                    >
+                      <span
+                        className={cx(
+                          'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform',
+                          enabled ? 'translate-x-[22px]' : 'translate-x-0.5',
+                        )}
+                      />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
           </section>
 
           <section className="card card-pad" aria-labelledby="portfolio-certs-heading">
@@ -516,7 +677,7 @@ export default function Portfolio() {
                   <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-white/75 uppercase">
                     {isPublic ? <Globe2 size={14} /> : <Lock size={14} />} Visibility
                   </p>
-                  <h2 id="portfolio-publish-heading" className="font-display mt-1.5 text-xl font-bold tracking-tight">
+                  <h2 id="portfolio-publish-heading" className="font-display mt-1.5 text-xl font-bold tracking-tight text-white">
                     {isPublic ? 'Published publicly' : 'Private'}
                   </h2>
                 </div>
@@ -589,6 +750,15 @@ export default function Portfolio() {
                 </p>
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => void openPreview()} className="btn-secondary btn-sm">
+                  <Eye size={14} /> Preview page
+                </button>
+                <button type="button" onClick={() => void openQr()} className="btn-secondary btn-sm">
+                  <QrCode size={14} /> QR code
+                </button>
+              </div>
+
               <dl className="space-y-2 text-[13px]">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-slate-500">Selected certificates</dt>
@@ -643,6 +813,11 @@ export default function Portfolio() {
                   <ExternalLink size={15} /> Public page is private
                 </button>
               )}
+              {!isPublic && portfolio.is_public && dirty && (
+                <p className="text-center text-[11.5px] leading-relaxed text-slate-500">
+                  Saving now will unpublish the page until you turn visibility back on.
+                </p>
+              )}
             </div>
           </section>
 
@@ -652,6 +827,208 @@ export default function Portfolio() {
           </p>
         </aside>
       </div>
+
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="portfolio-preview-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setPreviewOpen(false)
+          }}
+        >
+          <div className="animate-rise flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 id="portfolio-preview-title" className="font-display text-base font-bold text-slate-900">
+                  Public page preview
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Shows your last saved settings. Save changes to include them in the preview.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                aria-label="Close preview"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="overflow-y-auto bg-slate-50 p-4 sm:p-5">
+              {previewLoading && (
+                <div className="flex items-center justify-center gap-2 py-14 text-sm text-slate-500">
+                  <Spinner size={16} /> Building preview…
+                </div>
+              )}
+              {!previewLoading && previewError && <ErrorBanner message={previewError} />}
+              {!previewLoading && !previewError && preview && (
+                <div className="space-y-4">
+                  <div className="relative overflow-hidden rounded-2xl bg-navy-900 p-6 text-white">
+                    <div
+                      className="pointer-events-none absolute inset-0 opacity-70"
+                      style={{
+                        background:
+                          'radial-gradient(420px 200px at 88% 0%, rgba(15,157,138,0.45), transparent 65%), radial-gradient(300px 180px at 0% 100%, rgba(244,185,66,0.22), transparent 70%)',
+                      }}
+                      aria-hidden
+                    />
+                    <div className="relative flex items-start gap-4">
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lg font-bold ring-1 ring-white/20">
+                        {initials(preview.full_name)}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-display text-xl font-bold tracking-tight text-white">{preview.full_name}</h3>
+                        {preview.headline && <p className="mt-1 text-sm text-white/80">{preview.headline}</p>}
+                        {preview.location && (
+                          <p className="mt-1 text-xs text-white/60">{preview.location}</p>
+                        )}
+                      </div>
+                    </div>
+                    {preview.bio && (
+                      <p className="relative mt-4 text-sm leading-relaxed whitespace-pre-line text-white/80">
+                        {preview.bio}
+                      </p>
+                    )}
+                    {preview.github_url && (
+                      <a
+                        href={preview.github_url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="relative mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/90 ring-1 ring-white/15 hover:bg-white/15"
+                      >
+                        GitHub <ExternalLink size={12} />
+                      </a>
+                    )}
+                  </div>
+
+                  {preview.university && (
+                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                      <p className="text-[11px] font-bold tracking-wide text-slate-400 uppercase">Education</p>
+                      <p className="mt-1 text-sm font-semibold text-slate-900">{preview.university}</p>
+                      <p className="text-xs text-slate-500">
+                        {[preview.degree, preview.graduation_year ? `Class of ${preview.graduation_year}` : '']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                  )}
+
+                  {preview.certificates.length === 0 ? (
+                    <p className="rounded-xl bg-white px-4 py-4 text-center text-[13px] text-slate-500 ring-1 ring-slate-200">
+                      No public certificates are visible on the live page yet.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {preview.certificates.map((cert) => (
+                        <li key={cert.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-slate-900">{cert.title}</p>
+                            <span className={`chip ${verificationStyle(cert.verification_status)}`}>
+                              {verificationLabel(cert.verification_status)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {[cert.organization, cert.issue_date ? formatDate(cert.issue_date) : '']
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {preview.skills.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {preview.skills.map((skill) => (
+                        <span
+                          key={skill.name}
+                          className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                        >
+                          {skill.name} · {skill.certificate_count}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {preview.has_resume && (
+                    <p className="text-xs text-slate-500">
+                      A public resume download will appear on the live page while certificates are enabled.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {qrOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="portfolio-qr-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setQrOpen(false)
+          }}
+        >
+          <div className="animate-rise w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="portfolio-qr-title" className="font-display text-base font-bold text-slate-900">
+                  Portfolio QR code
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">Scan to open the portfolio page.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrOpen(false)}
+                aria-label="Close QR code"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {qrError && (
+              <div className="mt-4">
+                <ErrorBanner message={qrError} />
+              </div>
+            )}
+            {!qrError && qrDataUrl ? (
+              <>
+                <img
+                  src={qrDataUrl}
+                  alt={`QR code linking to ${publicUrl}`}
+                  className="mx-auto mt-5 h-56 w-56 rounded-xl border border-slate-200 bg-white p-2"
+                />
+                <p className="mt-3 text-center font-mono text-[11px] break-all text-slate-500">{publicUrl}</p>
+                {!portfolio.is_public && (
+                  <p className="mt-2 text-center text-[11.5px] text-accent-700">
+                    The page is private right now — publish it before sharing this code.
+                  </p>
+                )}
+                <a
+                  href={qrDataUrl}
+                  download={`proofolio-qr-${portfolio.slug}.png`}
+                  className="btn-primary mt-4 w-full"
+                >
+                  <Download size={15} /> Download PNG
+                </a>
+              </>
+            ) : (
+              !qrError && (
+                <div className="flex items-center justify-center gap-2 py-14 text-sm text-slate-500">
+                  <Spinner size={16} /> Generating QR code…
+                </div>
+              )
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

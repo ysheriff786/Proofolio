@@ -56,7 +56,11 @@ def role_coverage(role: CareerRole, evidence: dict[uuid.UUID, list[dict]]) -> di
     """Transparent coverage math shared by analysis and dashboard preview."""
     links = sorted((link for link in role.role_skills if link.required), key=lambda link: link.sort_order)
     evidenced = [link.skill.name for link in links if evidence.get(link.skill_id)]
-    missing = [link.skill.name for link in links if not evidence.get(link.skill_id)]
+    missing = [
+        {"skill_id": link.skill_id, "name": link.skill.name}
+        for link in links
+        if not evidence.get(link.skill_id)
+    ]
     required_count = len(links)
     evidenced_count = len(evidenced)
     coverage = round((evidenced_count / required_count) * 100, 1) if required_count else 0.0

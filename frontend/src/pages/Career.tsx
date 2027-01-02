@@ -129,8 +129,8 @@ export default function Career() {
                 onClick={() => selectRole(role.slug)}
                 className={`group flex h-full flex-col rounded-2xl border p-4 text-left transition ${
                   active
-                    ? 'border-brand-500 bg-white shadow-[0_0_0_4px_rgba(99,102,241,0.12)]'
-                    : 'border-slate-200/80 bg-white hover:border-brand-300 hover:shadow-[0_12px_30px_-20px_rgba(79,70,229,0.45)]'
+                    ? 'border-brand-500 bg-white shadow-[0_0_0_4px_rgba(15,157,138,0.12)]'
+                    : 'border-slate-200/80 bg-white hover:border-brand-300 hover:shadow-[0_12px_30px_-20px_rgba(15,157,138,0.45)]'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -187,7 +187,7 @@ export default function Career() {
             <div className="card relative overflow-hidden p-6 sm:p-7">
               <div
                 className="pointer-events-none absolute inset-x-0 top-0 h-1.5"
-                style={{ background: 'linear-gradient(90deg,#6366f1,#8b5cf6,#38bdf8)' }}
+                style={{ background: 'linear-gradient(90deg,#14213D,#0F9D8A,#F4B942)' }}
               />
               <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0">
@@ -206,7 +206,7 @@ export default function Career() {
                   <div
                     className="relative flex h-32 w-32 items-center justify-center rounded-full"
                     style={{
-                      background: `conic-gradient(#4f46e5 ${Math.max(0, Math.min(100, analysis.coverage)) * 3.6}deg, #e2e8f0 0deg)`,
+                      background: `conic-gradient(#0F9D8A ${Math.max(0, Math.min(100, analysis.coverage)) * 3.6}deg, #e2e8f0 0deg)`,
                     }}
                     role="img"
                     aria-label={`${analysis.coverage}% of required skills evidenced`}
